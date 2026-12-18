@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Benchmark LLMs with Simon Willison's pelican riding a bicycle SVG test. Compare rendered images, structural scores, token usage, latency, and errors.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="pelican-bench — compare LLM-generated SVGs">
+  <meta property="og:description" content="Ask several models for the same pelican drawing, render their SVGs, and compare images, structural scores, token usage, latency, and errors.">
+  <meta property="og:url" content="https://github.com/BziizB/pelican-bench">
+  <title>pelican-bench — compare LLM-generated SVGs</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e12;
+      --panel: #11161c;
+      --panel-raised: #151b22;
+      --line: #252d37;
+      --muted: #9aa6b2;
+      --text: #edf2f5;
+      --green: #a3e6b4;
+      --green-deep: #183325;
+      --cyan: #8ddde0;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -240px, rgba(54, 116, 85, .20), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration-color: #51605e; text-underline-offset: 4px; }
+    a:hover { color: var(--green); text-decoration-color: currentColor; }
+    .wrap { width: min(100% - 48px, 880px); margin-inline: auto; }
+    .nav {
+      height: 72px;
+      border-bottom: 1px solid rgba(153, 170, 184, .12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 680; letter-spacing: -.025em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 30px; height: 30px;
+      border: 1px solid #355c43; border-radius: 9px;
+      background: linear-gradient(145deg, #1a3627, #111d18); color: var(--green);
+      font-family: var(--mono); font-size: 16px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; color: #b7c0c8; font-size: 13px; }
+    .nav-links a { text-decoration: none; }
+    .lab-link { display: inline-flex; gap: 7px; align-items: center; }
+    .lab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(163,230,180,.5); }
+    .hero { padding: 83px 0 69px; border-bottom: 1px solid var(--line); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin: 0 0 22px;
+      color: var(--green); font-family: var(--mono); font-size: 11px;
+      letter-spacing: .1em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 19px; height: 1px; background: currentColor; }
+    h1 { margin: 0; font-size: clamp(42px, 8vw, 70px); line-height: 1.03; letter-spacing: -.065em; font-weight: 690; }
+    h1 span { color: var(--green); }
+    .hero-copy { max-width: 680px; margin: 22px 0 21px; color: #b6c0c9; font-size: 17px; line-height: 1.7; }
+    .hero-copy a { color: var(--cyan); }
+    .ci { display: inline-flex; align-items: center; margin: 0 0 27px; }
+    .ci img { display: block; height: 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 11px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px;
+      background: #151b22; color: var(--text); font-size: 13px; font-weight: 620; text-decoration: none;
+      transition: border-color .16s ease, transform .16s ease, background .16s ease;
+    }
+    .button:hover { border-color: #46634f; color: var(--text); transform: translateY(-1px); }
+    .button.primary { border-color: #a3e6b4; background: var(--green); color: #0d1710; }
+    .button.primary:hover { background: #b8efc5; }
+    .arrow { color: var(--green); font-size: 16px; line-height: 1; }
+    .button.primary .arrow { color: inherit; }
+    main section { padding: 59px 0 62px; border-bottom: 1px solid var(--line); }
+    .section-head { display: flex; align-items: baseline; gap: 13px; margin-bottom: 25px; }
+    .section-index { color: #718078; font-family: var(--mono); font-size: 11px; }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; font-weight: 640; }
+    .section-intro { max-width: 690px; margin: -12px 0 25px 28px; color: var(--muted); }
+    .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .feature {
+      display: flex; gap: 13px; padding: 17px 17px 18px;
+      border: 1px solid var(--line); border-radius: 9px; background: rgba(17,22,28,.78);
+    }
+    .feature-mark { flex: 0 0 auto; color: var(--green); font-family: var(--mono); font-size: 13px; padding-top: 1px; }
+    .feature p { margin: 0; color: #c4cbd1; font-size: 13px; line-height: 1.65; }
+    .feature strong { color: var(--text); font-weight: 620; }
+    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .install-card, .code-card {
+      border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel);
+    }
+    .card-top { display: flex; justify-content: space-between; gap: 12px; padding: 12px 15px; border-bottom: 1px solid var(--line); color: #d3dbe0; font-size: 12px; font-weight: 600; }
+    .card-top span:last-child { color: #82918b; font-family: var(--mono); font-size: 10px; font-weight: 400; }
+    .install-card p { margin: 0; padding: 12px 15px 0; color: var(--muted); font-size: 12px; }
+    pre {
+      margin: 0; overflow-x: auto; padding: 15px; color: #d9e6dc;
+      font-family: var(--mono); font-size: 12px; line-height: 1.7; tab-size: 2;
+    }
+    code { font-family: var(--mono); }
+    .install-card pre { padding-top: 10px; }
+    .install-note { margin: 18px 0 0 28px; padding: 13px 15px; border-left: 2px solid #597862; color: #aeb9b5; background: rgba(21,27,34,.65); font-size: 12px; }
+    .install-note code { color: var(--green); font-size: 11px; }
+    .usage-stack { display: grid; gap: 13px; }
+    .usage-copy { margin: -12px 0 20px 28px; color: var(--muted); }
+    .usage-copy code { color: #d2e3d5; font-size: 12px; }
+    .usage-copy + .code-card { margin-bottom: 2px; }
+    .code-card pre { padding: 17px; }
+    .usage-follow { margin: 3px 0 0 28px; color: #aeb8c0; font-size: 13px; }
+    .usage-follow + .code-card { margin-top: 1px; }
+    .usage-follow strong { color: #e4e9ec; font-weight: 570; }
+    .quiet-link { color: var(--cyan); }
+    .notes { display: grid; gap: 13px; }
+    .note {
+      display: grid; grid-template-columns: 128px 1fr; gap: 16px;
+      padding: 16px 17px; border: 1px solid var(--line); border-radius: 8px; background: rgba(17,22,28,.7);
+    }
+    .note-label { color: var(--green); font-family: var(--mono); font-size: 10px; letter-spacing: .04em; padding-top: 2px; }
+    .note p { margin: 0; color: #b9c2c9; font-size: 12px; line-height: 1.7; }
+    .note p strong { color: var(--text); font-weight: 600; }
+    .score-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+    .score-list li { color: #aeb8c0; font-size: 11px; }
+    .score-list b { color: #e0e7e4; font-family: var(--mono); font-size: 10px; font-weight: 500; }
+    footer { padding: 25px 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 15px; color: #87939d; font-size: 11px; }
+    footer a { color: #b7c2c9; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 34px, 880px); }
+      .nav { height: 64px; }
+      .nav-links { gap: 14px; font-size: 12px; }
+      .lab-link { font-size: 0; gap: 0; }
+      .lab-dot { width: 8px; height: 8px; }
+      .hero { padding: 62px 0 51px; }
+      .hero-copy { font-size: 15px; }
+      main section { padding: 45px 0 48px; }
+      .features, .install-grid { grid-template-columns: 1fr; }
+      .section-intro, .install-note, .usage-copy, .usage-follow { margin-left: 0; }
+      .note { grid-template-columns: 1fr; gap: 5px; }
+      .score-list { grid-template-columns: 1fr; }
+      footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="pelican-bench home">
+        <span class="brand-mark" aria-hidden="true">p.</span>
+        <span>pelican-bench</span>
+      </a>
+      <div class="nav-links">
+        <a href="https://github.com/BziizB/pelican-bench">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="lab-link" href="https://bzilab.loc.cc/"><span class="lab-dot" aria-hidden="true"></span>Bzi Lab</a>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <p class="eyebrow">Open-source CLI · SVG evaluation</p>
+      <h1>pelican<span>-bench</span></h1>
+      <p class="hero-copy">Benchmark LLMs with Simon Willison's <a href="https://simonwillison.net/tags/pelicans/">“pelican riding a bicycle” SVG test</a>. Ask several models for the same drawing, render their SVGs to PNGs, and compare images, structural scores, token usage, latency, and errors.</p>
+      <a class="ci" href="https://github.com/BziizB/pelican-bench/actions/workflows/ci.yml" aria-label="GitHub Actions CI status">
+        <img src="https://github.com/BziizB/pelican-bench/actions/workflows/ci.yml/badge.svg" alt="CI status">
+      </a>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/BziizB/pelican-bench">View on GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+        <a class="button" href="#install">Install <span class="arrow" aria-hidden="true">↓</span></a>
+      </div>
+    </header>
+
+    <main>
+      <section id="features" aria-labelledby="features-title">
+        <div class="section-head"><span class="section-index">01</span><h2 id="features-title">Features</h2></div>
+        <div class="features">
+          <article class="feature"><span class="feature-mark">↗</span><p><strong>Compare models side by side.</strong> Send the same drawing prompt to one or more models available at your endpoint.</p></article>
+          <article class="feature"><span class="feature-mark">▤</span><p><strong>Review a generated report.</strong> Compare rendered images, structural scores, token usage, latency, and errors in HTML.</p></article>
+          <article class="feature"><span class="feature-mark">⌁</span><p><strong>Use compatible endpoints.</strong> Works with OpenAI-compatible endpoints that support the Responses API; streaming is tried first, with a non-streaming fallback when streaming gets a 4xx response.</p></article>
+          <article class="feature"><span class="feature-mark">◇</span><p><strong>Render SVGs locally.</strong> Render and score an existing SVG without an API key.</p></article>
+        </div>
+      </section>
+
+      <section id="install" aria-labelledby="install-title">
+        <div class="section-head"><span class="section-index">02</span><h2 id="install-title">Install</h2></div>
+        <p class="section-intro">Requires Python 3.11 or newer. The package is not on PyPI yet, so install from GitHub.</p>
+        <div class="install-grid">
+          <div class="install-card">
+            <div class="card-top"><span>Install with pip</span><span>GITHUB</span></div>
+            <pre><code>pip install git+https://github.com/BziizB/pelican-bench.git</code></pre>
+          </div>
+          <div class="install-card">
+            <div class="card-top"><span>Isolated CLI with pipx</span><span>GITHUB</span></div>
+            <pre><code>pipx install git+https://github.com/BziizB/pelican-bench.git</code></pre>
+          </div>
+        </div>
+        <aside class="install-note">CairoSVG needs the system Cairo library. On Debian or Ubuntu, install it with:</aside>
+        <div class="code-card" style="margin: 10px 0 0 28px;"><pre><code>sudo apt-get update
+sudo apt-get install -y libcairo2</code></pre></div>
+        <div class="install-card" style="margin: 13px 0 0 28px;">
+          <div class="card-top"><span>From a source checkout, including development dependencies</span><span>DEVELOPMENT</span></div>
+          <pre><code>pip install -e ".[dev]"</code></pre>
+        </div>
+      </section>
+
+      <section id="usage" aria-labelledby="usage-title">
+        <div class="section-head"><span class="section-index">03</span><h2 id="usage-title">Usage</h2></div>
+        <p class="usage-copy">Set your API key and choose one or more models available at your endpoint:</p>
+        <div class="usage-stack">
+          <div class="code-card"><pre><code>export PELICAN_API_KEY=...
+pelican-bench run --base-url https://api.openai.com/v1 --model gpt-5 --model gpt-5-mini --out report/</code></pre></div>
+          <p class="usage-follow">Open <code>report/index.html</code> in a browser to compare the drawings. The default prompt is <code>Generate an SVG of a pelican riding a bicycle</code>.</p>
+          <p class="usage-copy">Render and score an existing SVG locally:</p>
+          <div class="code-card"><pre><code>pelican-bench render drawing.svg</code></pre></div>
+          <p class="usage-follow">This prints structural metrics and writes <code>drawing.png</code> beside the SVG. Rendering does not need an API key.</p>
+        </div>
+      </section>
+
+      <section id="notes" aria-labelledby="notes-title">
+        <div class="section-head"><span class="section-index">04</span><h2 id="notes-title">Honest notes</h2></div>
+        <div class="notes">
+          <article class="note">
+            <div class="note-label">SCORE</div>
+            <div>
+              <p><strong>The score is a structural heuristic from 0 to 100.</strong> Invalid XML always scores 0 overall. The score measures SVG structure, not artistry, and does not verify that a drawing depicts a pelican, a bicycle, or the requested scene. Compare rendered images to judge visual quality.</p>
+              <ul class="score-list">
+                <li><b>20 points</b> — valid XML</li>
+                <li><b>10 points</b> — root element is <code>svg</code></li>
+                <li><b>10 points</b> — root has a <code>viewBox</code> attribute</li>
+                <li><b>10 / 20 points</b> — one circle / two or more circles</li>
+                <li><b>2 per path, up to 20</b> — path elements</li>
+                <li><b>1 per element, up to 20</b> — total elements, including the root</li>
+              </ul>
+            </div>
+          </article>
+          <article class="note"><div class="note-label">ENDPOINT</div><p>Works with OpenAI-compatible endpoints that support the Responses API. Requests use the streaming Responses API first, with a non-streaming fallback when the endpoint rejects the streaming request with a 4xx response.</p></article>
+          <article class="note"><div class="note-label">RUN RESULTS</div><p><code>run</code> exits with status <strong>0</strong> if at least one model returns an SVG, <strong>1</strong> if none does, and <strong>2</strong> if no API key is supplied. Individual model or rendering failures are recorded in the report.</p></article>
+          <article class="note"><div class="note-label">RENDERING</div><p>CairoSVG needs the system Cairo library. Rendering an existing SVG locally does not need an API key.</p></article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>MIT License · <a href="https://github.com/BziizB/pelican-bench">pelican-bench</a></span>
+      <div class="footer-links">
+        <a href="https://github.com/BziizB/pelican-bench">GitHub repository</a>
+        <a href="https://bzilab.loc.cc/">Part of Bzi Lab</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

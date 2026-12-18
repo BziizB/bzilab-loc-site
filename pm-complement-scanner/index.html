@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pm-complement-scanner · Complement pricing scanner</title>
+  <meta name="description" content="A read-only scanner for complement pricing on Polymarket binary markets.">
+  <meta property="og:title" content="pm-complement-scanner">
+  <meta property="og:description" content="A read-only scanner for complement pricing on Polymarket binary markets.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://github.com/BziizB/pm-complement-scanner">
+  <meta name="twitter:card" content="summary">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #10141c;
+      --panel-raised: #151b25;
+      --line: #252d3b;
+      --line-strong: #344154;
+      --text: #eef2f8;
+      --muted: #9aa7ba;
+      --soft: #c5cedc;
+      --accent: #7ee2b8;
+      --accent-strong: #37c88a;
+      --blue: #8db7ff;
+      --shadow: 0 18px 60px rgba(0,0,0,.24);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 80% -15%, rgba(72, 128, 255, .11), transparent 34rem),
+        radial-gradient(circle at 10% 12%, rgba(55, 200, 138, .06), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    .shell { width: min(100% - 40px, 880px); margin: 0 auto; }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      border-bottom: 1px solid rgba(52,65,84,.52);
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -.03em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border: 1px solid rgba(126,226,184,.7);
+      border-radius: 7px;
+      color: var(--accent);
+      font-size: 13px;
+      box-shadow: inset 0 0 14px rgba(126,226,184,.12);
+    }
+    .nav-links { display: flex; gap: 20px; color: var(--muted); font-size: 12px; }
+    .nav-links a { text-decoration: none; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--accent); }
+
+    main { padding-bottom: 90px; }
+    .hero { padding: 90px 0 76px; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 22px;
+      color: var(--accent);
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--accent-strong); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 760px;
+      margin-bottom: 18px;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(42px, 8vw, 78px);
+      line-height: .98;
+      letter-spacing: -.065em;
+    }
+    .hero-copy { max-width: 640px; color: var(--soft); font-size: clamp(16px, 2.3vw, 20px); line-height: 1.55; }
+    .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 28px 0 30px; }
+    .badge { display: inline-block; height: 20px; }
+    .badge img { display: block; height: 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 11px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    }
+    .button:hover, .button:focus-visible { border-color: var(--accent); transform: translateY(-1px); }
+    .button.primary { border-color: var(--accent-strong); background: var(--accent-strong); color: #07130d; }
+    .button.primary:hover, .button.primary:focus-visible { background: var(--accent); }
+
+    .section { padding: 70px 0 0; }
+    .section-heading { display: flex; align-items: baseline; gap: 12px; margin-bottom: 23px; }
+    .section-number { color: var(--accent); font-size: 11px; }
+    h2 {
+      margin-bottom: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(25px, 4vw, 34px);
+      letter-spacing: -.045em;
+    }
+    h3 { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+    .lead { max-width: 700px; color: var(--soft); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: rgba(16,20,28,.78);
+      box-shadow: var(--shadow);
+    }
+    .card p:last-child { margin-bottom: 0; }
+    .card p { color: var(--muted); font-size: 13px; }
+    .formula {
+      margin-top: 18px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      border-left: 2px solid var(--accent-strong);
+      background: var(--panel-raised);
+      color: var(--accent);
+      font-size: clamp(14px, 2.2vw, 17px);
+      white-space: nowrap;
+    }
+    .code-block {
+      margin: 0;
+      padding: 20px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0c1016;
+      color: #d8e2f2;
+      font-size: 13px;
+      line-height: 1.85;
+    }
+    .prompt { color: var(--accent); user-select: none; }
+    .note { margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #0c1016; }
+    table { width: 100%; min-width: 630px; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 500; letter-spacing: .04em; }
+    td { color: var(--soft); }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; }
+    .callout { border-color: rgba(126,226,184,.28); }
+    .callout p { color: var(--soft); }
+    .callout strong { color: var(--accent); font-weight: 600; }
+    footer { padding: 44px 0 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+    footer a { color: var(--soft); text-decoration: none; }
+    footer a:hover, footer a:focus-visible { color: var(--accent); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+
+    @media (max-width: 640px) {
+      .shell { width: min(100% - 28px, 880px); }
+      .nav { min-height: 66px; }
+      .nav-links { gap: 12px; }
+      .hero { padding: 62px 0 50px; }
+      .grid { grid-template-columns: 1fr; }
+      .section { padding-top: 54px; }
+      .card { padding: 18px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell nav">
+    <a class="brand" href="#top" aria-label="pm-complement-scanner home">
+      <span class="brand-mark">∿</span>
+      <span>pm-complement-scanner</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="https://github.com/BziizB/pm-complement-scanner">GitHub</a>
+      <a href="https://bzilab.loc.cc/">Bzi Lab</a>
+    </nav>
+  </header>
+
+  <main id="top" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">open-source / market tooling</p>
+      <h1 id="hero-title">See the complement edge.</h1>
+      <p class="hero-copy">A read-only scanner for complement pricing on Polymarket binary markets.</p>
+      <div class="hero-meta">
+        <a class="badge" href="https://github.com/BziizB/pm-complement-scanner/actions/workflows/ci.yml" aria-label="CI status">
+          <img src="https://github.com/BziizB/pm-complement-scanner/actions/workflows/ci.yml/badge.svg" alt="CI">
+        </a>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/BziizB/pm-complement-scanner">View on GitHub <span aria-hidden="true">↗</span></a>
+        <a class="button" href="#install">Install <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
+      <div class="section-heading"><span class="section-number">01</span><h2 id="how-title">How it works</h2></div>
+      <p class="lead">A binary market’s YES and NO outcomes settle to a combined $1.00. When the best available YES and NO asks add up to less than $1.00, buying one share of each has a displayed gross complement edge before fees and execution effects.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>Read public books</h3>
+          <p>The scanner reads active markets from Gamma and their public order books from CLOB.</p>
+        </article>
+        <article class="card">
+          <h3>Rank the signal</h3>
+          <p>Qualifying opportunities are ranked by estimated profit using the displayed size at the best asks.</p>
+        </article>
+      </div>
+      <div class="formula" aria-label="Effective edge formula">effective edge = 1 - (YES ask + NO ask) - fee_rate * (YES ask + NO ask)</div>
+      <p class="note">The fee rate defaults to zero and is a simple proportional adjustment applied to the total ask cost; it is not an estimate of any venue-specific fee schedule. Estimated profit multiplies effective edge by the smaller displayed size at the two best asks.</p>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="section-heading"><span class="section-number">02</span><h2 id="install-title">Install</h2></div>
+      <pre class="code-block"><span class="prompt">$</span> pip install -e .</pre>
+      <p class="note">For development, install pytest with <code>pip install -e "[dev]"</code>.</p>
+    </section>
+
+    <section class="section" id="usage" aria-labelledby="usage-title">
+      <div class="section-heading"><span class="section-number">03</span><h2 id="usage-title">Usage</h2></div>
+      <pre class="code-block"><span class="prompt">$</span> pm-scan
+<span class="prompt">$</span> pm-scan --min-edge 0.03 --fee-rate 0.01 --limit 50
+<span class="prompt">$</span> pm-scan --json
+<span class="prompt">$</span> python -m pm_complement_scanner --limit 25</pre>
+      <p class="note">Illustrative fixture data:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>QUESTION</th><th class="num">YES ASK</th><th class="num">NO ASK</th><th class="num">EDGE</th><th class="num">SIZE</th><th class="num">EST. PROFIT</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Will the sample event happen?</td><td class="num">0.520</td><td class="num">0.450</td><td class="num">3.000%</td><td class="num">90.00</td><td class="num">$2.70</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="notes" aria-labelledby="notes-title">
+      <div class="section-heading"><span class="section-number">04</span><h2 id="notes-title">Honest notes</h2></div>
+      <div class="card callout">
+        <p>In a verified run on 2026-12-17, scanning the 100 most active Gamma markets found 71 markets with both order books available. The tightest YES+NO ask sum observed was <strong>1.0010</strong>, so no complement opportunities were flagged at min-edge 0.0. Heavily traded markets are usually priced efficiently, and sub-1.00 sums are rare and fleeting. A full 100-market scan takes about two minutes because books are fetched sequentially.</p>
+        <p>This tool only scans public data. It does not place orders or trade. Prices move fast and a displayed edge may vanish before it can be acted on. <strong>This is not financial advice.</strong></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>MIT License · Copyright (c) 2026 Bzi</span>
+      <div class="footer-links">
+        <a href="https://github.com/BziizB/pm-complement-scanner">GitHub ↗</a>
+        <a href="https://bzilab.loc.cc/">Part of Bzi Lab ↗</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>funding-radar — OKX funding-rate snapshots</title>
+  <meta name="description" content="A small Python CLI that takes a snapshot of current funding rates for OKX USDT perpetual swaps. Python 3.11 or newer. No API keys or accounts needed.">
+  <meta property="og:title" content="funding-radar — OKX funding-rate snapshots">
+  <meta property="og:description" content="A small Python CLI that takes a snapshot of current funding rates for OKX USDT perpetual swaps. No API keys or accounts needed.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://github.com/BziizB/funding-radar">
+  <style>
+    :root { --bg: #0b0e11; --panel: #11161b; --line: #263038; --text: #e7edf0; --muted: #9aa8b2; --accent: #b8ed8c; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: var(--accent); }
+    a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+    ::selection { background: #b8ed8c; color: #0b0e11; }
+    .wrap { max-width: 928px; padding: 0 24px; margin: auto; }
+    .skip { position: absolute; top: -80px; left: 24px; padding: 8px 16px; background: var(--accent); color: var(--bg); z-index: 2; }
+    .skip:focus { top: 12px; }
+    .nav { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font: 600 16px var(--mono); letter-spacing: -.5px; }
+    .radar { width: 26px; height: 26px; color: var(--accent); flex-shrink: 0; }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 13px; color: var(--muted); }
+    .external { margin-left: 5px; font-size: 14px; color: var(--muted); }
+    .hero { padding: 68px 0 38px; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; font: 11px/1.5 var(--mono); letter-spacing: 1.8px; color: var(--accent); text-transform: uppercase; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    h1 { margin: 0 0 15px; font-size: clamp(40px, 7.5vw, 68px); line-height: 1.12; font-weight: 650; letter-spacing: -3px; }
+    .intro { max-width: 650px; margin: 0; color: var(--muted); font-size: 18px; line-height: 1.65; }
+    .hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 23px 0 28px; font: 11px/1.5 var(--mono); color: var(--muted); }
+    .badge { display: inline-flex; align-items: center; }
+    .badge img { display: block; height: 20px; }
+    .meta-divider { height: 13px; width: 1px; background: var(--line); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 19px; border-radius: 5px; border: 1px solid var(--line); font-weight: 600; font-size: 13px; transition: background .15s, border-color .15s; }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: #15220d; }
+    .button.primary:hover { background: #cef7ac; }
+    .button.secondary { background: var(--panel); }
+    .button.secondary:hover { border-color: var(--accent); }
+    .terminal { margin: 0 0 52px; overflow: hidden; border: 1px solid #303a42; border-radius: 8px; background: #0e1317; box-shadow: 0 16px 48px #00000020; }
+    .terminal-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 17px; background: #151b20; border-bottom: 1px solid var(--line); color: var(--muted); font: 10px/1.5 var(--mono); }
+    .window { display: flex; gap: 6px; }
+    .window i { width: 7px; height: 7px; background: #46515b; border-radius: 50%; }
+    .terminal-label { margin-left: auto; }
+    pre { margin: 0; overflow-x: auto; font: 12px/1.9 var(--mono); tab-size: 2; }
+    pre code { padding: 0; background: none; border: 0; color: inherit; font: inherit; }
+    .terminal pre { padding: 22px 24px; color: #c0ccd5; }
+    .prompt { color: var(--accent); }
+    .table-head { color: #7d8d99; }
+    .terminal figcaption { padding: 10px 24px; border-top: 1px solid #1e272e; color: #8999a5; font: 10px/1.7 var(--mono); }
+    section { padding: 35px 0 40px; border-top: 1px solid var(--line); }
+    .section-heading { display: flex; align-items: baseline; gap: 14px; margin-bottom: 17px; }
+    .section-number { color: #779168; font: 11px var(--mono); }
+    h2 { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -.6px; }
+    p { margin: 0 0 16px; }
+    .section-copy { color: var(--muted); max-width: 780px; }
+    .funding-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 23px 0; }
+    .funding-card { border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; background: var(--panel); }
+    .funding-card .label { font: 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .flow { display: flex; align-items: center; gap: 15px; margin-top: 10px; font-size: 17px; font-weight: 500; }
+    .flow span { color: var(--accent); font: 12px var(--mono); }
+    .watchlist-label { margin-bottom: 10px; font: 10px/1.6 var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    .watchlist { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .watchlist li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: #12181d; font: 11px/1.7 var(--mono); color: #bdc9d0; }
+    .code-block { margin: 14px 0 20px; padding: 17px 21px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: #d6e2ca; }
+    .small { font-size: 13px; color: var(--muted); }
+    .install-section .code-block:last-child { margin-bottom: 0; }
+    code { font: .88em var(--mono); color: #c9d6dd; background: #182027; border-radius: 3px; padding: 2px 5px; }
+    .usage-list { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 20px; background: var(--panel); }
+    .usage-row { padding: 15px 20px; border-bottom: 1px solid var(--line); }
+    .usage-row:last-child { border-bottom: 0; }
+    .usage-label { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    .usage-row pre { color: #d6e2ca; }
+    .usage-footnote { margin-top: 15px; margin-bottom: 0; }
+    .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 25px 32px; }
+    h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    .notes p { margin-bottom: 0; font-size: 13px; color: var(--muted); }
+    .formula { margin: 22px 0; padding: 14px 18px; border-left: 2px solid #779168; background: var(--panel); }
+    .formula pre { font-size: 12px; color: #c5d6b8; }
+    .disclaimer { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    footer { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 24px 0 32px; border-top: 1px solid var(--line); color: #8797a3; font: 11px/1.6 var(--mono); }
+    .footer-links { display: flex; gap: 22px; }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 20px; }
+      .nav { min-height: 74px; gap: 12px; }
+      .brand { font-size: 13px; gap: 7px; }
+      .radar { width: 22px; height: 22px; }
+      .nav-links { gap: 14px; font-size: 11px; }
+      .nav-links .external { display: none; }
+      .hero { padding-top: 44px; }
+      h1 { letter-spacing: -2px; }
+      .intro { font-size: 16px; }
+      .hero-meta { gap: 10px; }
+      .terminal pre { padding: 18px; font-size: 11px; }
+      .terminal figcaption { padding: 10px 18px; }
+      .terminal { margin-bottom: 32px; }
+      section { padding: 28px 0 32px; }
+      .funding-grid, .notes { grid-template-columns: 1fr; }
+      .funding-grid { gap: 10px; }
+      .funding-card { padding: 15px 18px; }
+      .flow { justify-content: space-between; }
+      .usage-row { padding: 14px 16px; }
+      .code-block { padding: 15px 16px; }
+      footer { align-items: flex-start; flex-direction: column; gap: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button { transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="brand" href="#main" aria-label="funding-radar home">
+          <svg class="radar" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.3"/><circle cx="14" cy="14" r="6" stroke="currentColor" stroke-opacity=".4"/><path d="M14 3v11l8-8M3 14h22M14 14v11" stroke="currentColor" stroke-opacity=".45"/><path d="M14 14l8-8" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="14" r="2" fill="currentColor"/></svg>
+          funding-radar
+        </a>
+        <div class="nav-links">
+          <a href="https://github.com/BziizB/funding-radar">GitHub<span class="external" aria-hidden="true">↗</span></a>
+          <a href="https://bzilab.loc.cc/">Bzi Lab home<span class="external" aria-hidden="true">↗</span></a>
+        </div>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="hero">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> OKX USDT perpetual swaps</p>
+        <h1>funding-radar<span style="color:var(--accent)">.</span></h1>
+        <p class="intro">A small Python CLI that takes a snapshot of current funding rates for OKX USDT perpetual swaps.</p>
+        <div class="hero-meta">
+          <a class="badge" href="https://github.com/BziizB/funding-radar/actions/workflows/ci.yml" aria-label="View GitHub Actions CI status"><img src="https://github.com/BziizB/funding-radar/actions/workflows/ci.yml/badge.svg" alt="CI" width="91" height="20"></a>
+          <span class="meta-divider" aria-hidden="true"></span><span>Python 3.11+</span>
+          <span class="meta-divider" aria-hidden="true"></span><span>No API keys needed</span>
+        </div>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/BziizB/funding-radar">View on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="#install"><span aria-hidden="true">↓</span> Install</a>
+        </div>
+      </div>
+      <figure class="terminal" aria-label="Historical CLI output example">
+        <div class="terminal-bar"><span class="window" aria-hidden="true"><i></i><i></i><i></i></span><span class="terminal-label">funding-radar / terminal</span></div>
+        <pre tabindex="0" aria-label="Sample output, scroll horizontally if needed"><code><span class="prompt">$ funding-radar --watchlist BTC,ETH,SOL,XRP,DOGE</span>
+<span class="table-head">SYMBOL  FUNDING RATE (%)  APR (%)  SIGNAL
+------  ----------------  -------  ------</span>
+DOGE            0.010000    10.95  normal
+ETH             0.010000    10.95  normal
+XRP             0.010000    10.95  normal
+SOL             0.007953     8.71  normal
+BTC             0.006288     6.89  normal</code></pre>
+        <figcaption>Sample run · December 17, 2026 · Historical snapshot; values change constantly.</figcaption>
+      </figure>
+
+      <section aria-labelledby="what-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">01 /</span><h2 id="what-title">What it does</h2></div>
+        <p class="section-copy">Fetch a funding-rate snapshot for OKX USDT perpetual swaps, highlight extremes, and rank instruments by absolute annualized APR. Funding extremes can signal crowded positioning. Each invocation fetches one snapshot and exits.</p>
+        <div class="funding-grid">
+          <div class="funding-card"><div class="label">Positive funding</div><div class="flow">Longs <span>pay →</span> Shorts</div></div>
+          <div class="funding-card"><div class="label">Negative funding</div><div class="flow">Shorts <span>pay →</span> Longs</div></div>
+        </div>
+        <p class="watchlist-label">Default watchlist</p>
+        <ul class="watchlist" aria-label="Default watchlist"><li>BTC</li><li>ETH</li><li>SOL</li><li>XRP</li><li>DOGE</li><li>BNB</li><li>ADA</li><li>LINK</li><li>AVAX</li><li>NEAR</li></ul>
+      </section>
+
+      <section id="install" class="install-section" aria-labelledby="install-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">02 /</span><h2 id="install-title">Install</h2></div>
+        <p class="section-copy">From a checkout of this repository, preferably in a virtual environment:</p>
+        <pre class="code-block" tabindex="0" aria-label="Virtual environment installation commands"><code>python3 -m venv .venv
+source .venv/bin/activate
+pip install .</code></pre>
+        <p class="small">Or install the checkout in an isolated CLI environment with pipx:</p>
+        <pre class="code-block" tabindex="0" aria-label="pipx installation command"><code>pipx install .</code></pre>
+      </section>
+
+      <section aria-labelledby="usage-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">03 /</span><h2 id="usage-title">Usage</h2></div>
+        <p class="section-copy">Start with the default watchlist, choose your own symbols, or scan all USDT perpetual swaps.</p>
+        <div class="usage-list">
+          <div class="usage-row"><div class="usage-label">Run the default watchlist</div><pre tabindex="0"><code>funding-radar</code></pre></div>
+          <div class="usage-row"><div class="usage-label">Select symbols and set the extreme threshold to 30% APR</div><pre tabindex="0"><code>funding-radar --watchlist BTC,ETH --threshold 30</code></pre></div>
+          <div class="usage-row"><div class="usage-label">Fetch all instruments; display 20 after sorting</div><pre tabindex="0"><code>funding-radar --all --limit 20</code></pre></div>
+          <div class="usage-row"><div class="usage-label">Write a JSON snapshot to stdout</div><pre tabindex="0"><code>funding-radar --watchlist BTC,ETH,SOL --json</code></pre></div>
+          <div class="usage-row"><div class="usage-label">Explore CLI options</div><pre tabindex="0"><code>python3 -m funding_radar --help</code></pre></div>
+        </div>
+        <p class="small usage-footnote">Symbols are case-insensitive; spaces and duplicates are normalized. <code>--all</code> and <code>--watchlist</code> are mutually exclusive. Only instrument IDs ending in <code>-USDT-SWAP</code> are included.</p>
+      </section>
+
+      <section aria-labelledby="notes-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">04 /</span><h2 id="notes-title">Notes &amp; limitations</h2></div>
+        <div class="notes">
+          <div><h3>Public data. No credentials.</h3><p>Requires Python 3.11 or newer. No API keys or accounts are needed. Data comes from public OKX GET endpoints.</p></div>
+          <div><h3>How extremes are defined</h3><p><code>--threshold</code> accepts a finite, positive percent APR, with a default of 30. A rate is extreme when <code>abs(APR) &gt;= threshold</code>.</p></div>
+          <div><h3>One request per instrument</h3><p>Funding requests run sequentially with a 15-second HTTP timeout. Large <code>--all</code> runs may take time. <code>--limit N</code> takes a positive integer and limits output after fetching and sorting; it does not reduce API requests.</p></div>
+          <div><h3>Errors remain visible</h3><p>Missing symbols and API or rate-limit errors are reported without automatic retries. A failed instrument does not stop remaining requests; successful rows still appear, with error details on stderr.</p></div>
+        </div>
+        <div class="formula"><pre tabindex="0" aria-label="Annualization formula"><code>APR (%) = funding_rate * 3 * 365 * 100</code></pre></div>
+        <p class="small">APR uses simple annualization without compounding, assuming funding every eight hours, or three payments per day, for every instrument. Actual funding schedules can differ. This is an assumption-based comparison, not a forecast of realized returns.</p>
+        <p class="small"><code>--json</code> writes one JSON object with unrounded numeric values. Exit codes: <code>0</code> for success, <code>1</code> for fetch, data, or missing-instrument errors (including partial success), and <code>2</code> for invalid arguments. Global failures also emit the JSON envelope when requested; argument errors use argparse’s stderr text even with <code>--json</code>.</p>
+        <p class="disclaimer">Funding can change, and fees, basis changes, and price risk affect outcomes. This project is not financial advice.</p>
+      </section>
+    </main>
+    <footer>
+      <span><a href="https://github.com/BziizB/funding-radar/blob/main/LICENSE">MIT License</a> · Copyright © 2026 Bzi</span>
+      <div class="footer-links"><a href="https://github.com/BziizB/funding-radar">GitHub <span aria-hidden="true">↗</span></a><a href="https://bzilab.loc.cc/">Part of Bzi Lab <span aria-hidden="true">↗</span></a></div>
+    </footer>
+  </div>
+</body>
+</html>
